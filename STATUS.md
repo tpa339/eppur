@@ -6,11 +6,11 @@ Aktualisiert: 2026-11-17
 Beta-Tester (Intel) als Collaborator auf tpa339/eppur einladen; er installiert v1.1 per Agent-Prompt aus der README und testet Mistral.
 
 ## Zuletzt
+- 2026-11-17: v1.2 (Video-Transkription) committet, gepusht, GitHub-Release v1.2 mit Eppur-1.2.zip angelegt. Repo war privat (Update-Prüfung bekam 404) → jetzt öffentlich; Release-API und ZIP-Download anonym geprüft (200).
 - 2026-11-17: Videodateien (mp4, mov, m4v, …) transkribieren: App löst die Tonspur per AVAssetExportSession als m4a in den Sitzungsordner (Video wird nicht kopiert), Fehlermeldung bei Video ohne Ton; Drop/Dateiauswahl/Texte angepasst. Build ok; Herauslösen + Parakeet am Test-MP4 geprüft. Nicht committet, nicht in /Applications installiert.
 - 2026-11-14: v1.1 für Intel: Build-Ziel macOS 26, Universal-App (arm64+x86_64); auf Intel kein lokaler Dienst, Spracherkennung per API mit Anbieter-Auswahl (Standard Mistral `voxtral-small-transcribe-3-0`, OpenRouter, eigene). Update-Funktion über GitHub Releases (Signaturprüfung gegen eigenes Zertifikat, Tausch + Neustart). `Eppur/scripts/release.sh` (Universal-ZIP + GitHub-Release). Intel-Teil unter Rosetta gestartet (kein Dienst gestartet), v1.1 in /Applications, Freigaben erhalten. Mistral-API mit echtem Schlüssel und Update-Ablauf Ende-zu-Ende noch ungetestet.
 - 2026-11-12: Hauptfenster „Eppur“ (MainWindow.swift): öffnet per Klick aufs App-Symbol; alles in einem Fenster (Seiten Jetzt/Transkripte/Einstellungen/Einrichtung, keine separaten Fenster mehr). Bühne „Höre zu“ mit Wellenform, Einstellungen als anklickbarer Satz inkl. Modelle mit Statuspunkt, letzte 3 Transkripte, Audio-Drop. Gestaltung danach beruhigt (Nutzerwunsch: keine Verläufe): native Fensterleiste mit Seitenumschalter, Systemfarben hell/dunkel, Akzent Indigo (AccentColor). Gebaut, vom Nutzer getestet und für gut befunden (2026-11-13), auf GitHub gepusht.
 - 2026-11-12: Screenshot-Modus während Fn umgebaut: Ebene lässt alle Ereignisse durch (Scrollen/Klicken nativ), Event-Tap hält nur die linke Maustaste zurück – Klick wird an die App nachgereicht, Ziehen = Bereich, langes Halten = Fenster. Per install.sh gebaut, in der laufenden App vom Nutzer bestätigt (Screenshot entsteht).
-- 2026-11-11: Neues App-Icon D2 (bewegtes „e“ + Mauszeiger) und passendes Template-Menüleistensymbol; `Eppur/design/render-icons.swift` erzeugt alle Größen direkt in die Assets. Asset-Katalog mit actool geprüft; App-Build in der Claude-Sandbox nicht möglich (Macro-Server braucht sandbox-exec) – Build/Ansicht in der laufenden App offen.
 
 ## To-dos
 - [x] Metal Toolchain installieren
@@ -34,7 +34,7 @@ Beta-Tester (Intel) als Collaborator auf tpa339/eppur einladen; er installiert v
 - [ ] Vor öffentlicher Freigabe: Markenregister (EUIPO/DPMA) direkt prüfen
 - [ ] GitHub-Release (ZIP, unsigniert mit Anleitung; ohne lokalen Dienst in der App) – v1.1 vorbereitet
 - [ ] Mistral-Transkription mit echtem Schlüssel testen (Beta-Tester, Intel)
-- [ ] Update-Funktion Ende-zu-Ende testen (braucht zweite Release-Version)
+- [ ] Update-Funktion Ende-zu-Ende testen: installierte 1.1 → „Nach Updates suchen“ → 1.2
 - [ ] Veröffentlichung auf GitHub vorbereiten (README, Lizenz, Build-Anleitung); fertige App-Downloads bräuchten Developer ID + Notarisierung (99 $/Jahr)
 
 - [ ] Externe Korrektur mit echtem API-Schlüssel testen (Fehlerfälle geprüft)
@@ -42,6 +42,7 @@ Beta-Tester (Intel) als Collaborator auf tpa339/eppur einladen; er installiert v
 - [x] Neues App-Icon und Menüleisten-Symbol
 
 ## Entscheidungen
+- [x] Update-Funktion bei privatem Repo → Repo öffentlich gemacht (Nutzerentscheidung, 2026-11-17); Historie vorher auf Secrets/persönliche Daten geprüft
 - [x] Repo-Sichtbarkeit → privat lassen, Release anlegen (2026-11-14); automatische Update-Suche funktioniert damit nur bei öffentlichem Repo
 - [x] Neues App-Icon → D (bewegtes „e“) mit Mauszeiger, Wahl Nutzer
 - [x] Variante D → D2 (gerades „e“ mit Spuren, heller Zeiger daneben), Wahl Nutzer
