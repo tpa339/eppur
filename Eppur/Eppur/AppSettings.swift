@@ -156,6 +156,10 @@ final class AppSettings {
         guard correctionProvider == .api, !correctionBaseURL.isEmpty, !correctionModel.isEmpty else { return nil }
         return CorrectionRemote(baseURL: correctionBaseURL, model: correctionModel, apiKey: correctionAPIKey)
     }
+    /// Meetings (Zoom, Teams, …) erkennen und fragen, ob Eppur mitschreiben soll.
+    var meetingTranscription: Bool {
+        didSet { defaults.set(meetingTranscription, forKey: "meetingTranscription") }
+    }
     /// Text automatisch ins aktive Textfeld einfügen.
     var autoPaste: Bool {
         didSet { defaults.set(autoPaste, forKey: "autoPaste") }
@@ -189,6 +193,8 @@ final class AppSettings {
         correctionModel = defaults.string(forKey: "correctionModel") ?? ""
         correctionAPIKey = Keychain.get(account: "correctionApiKey") ?? ""
         autoPaste = defaults.object(forKey: "autoPaste") as? Bool ?? true
+        // An: Eppur fragt nur nach; aufgenommen wird erst nach „Ja“.
+        meetingTranscription = defaults.object(forKey: "meetingTranscription") as? Bool ?? true
         sounds = defaults.object(forKey: "sounds") as? Bool ?? true
         soundStyle = SoundStyle(rawValue: defaults.string(forKey: "soundStyle") ?? "") ?? .soft
         captureWindowOnClick = defaults.object(forKey: "captureWindowOnClick") as? Bool ?? true
@@ -220,8 +226,10 @@ final class AppSettings {
         }
     }
 
-    func makeEngine() -> any TranscriptionEngine {
-        switch engine {
+    /// - Parameter correct: nil = Einstellung; Meetings verzichten auf die Korrektur (Last während des Anrufs).
+    func makeEngine(correct: Bool? = nil) -> any TranscriptionEngine {
+        let correction = correct ?? self.correction
+        return switch engine {
         case .local:
             EppurServiceEngine(correct: correction, remote: correctionRemote)
         case .api:

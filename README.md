@@ -8,6 +8,7 @@ Eppur is a macOS menu bar app for dictation and screenshots that runs **entirely
 - **Screenshots while you speak.** Clicking and scrolling keep working as usual, so you can switch windows while you talk; drag to capture a region, or press and hold on a window to capture it. The images go to the clipboard together with the text (text and PNG side by side) and their file paths are appended to the text.
 - **Speech recognition:** [Parakeet TDT 0.6B v3](https://huggingface.co/FluidInference/parakeet-tdt-0.6b-v3-coreml) via [FluidAudio](https://github.com/FluidInference/FluidAudio) (CoreML, Neural Engine). German and English are detected automatically.
 - **Correction:** Qwen 3.5 2B (4-bit, [MLX](https://github.com/ml-explore/mlx-swift-lm)) plus a vocabulary for names and technical terms. Rewrites are rejected; only spelling, casing, punctuation and vocabulary fixes are kept. Optionally use any OpenAI-compatible API (OpenAI, OpenRouter, Ollama, …) instead.
+- **Meeting mode.** When Zoom, Teams, Webex, FaceTime, Slack or a browser call uses the microphone, Eppur asks "Meeting detected – transcribe?". After "Yes" (or menu → Meeting-Modus starten) it records two tracks without any microphone switching: your microphone is "Ich" (me), the call audio is "Gegenüber" (the other side). After the call, the transcript with speaker labels is in Transcripts. "Summarize" writes a short summary with decisions, tasks and open questions. Turn detection off in Settings → Meetings. Ask the other participants for consent first.
 - **Local API, CLI and MCP** for agents and scripts – including files and YouTube links.
 
 ## Why "Eppur"?
@@ -85,6 +86,7 @@ macOS remembers privacy permissions (microphone, accessibility, screen recording
 | Microphone | Recording while Fn is held | yes |
 | Accessibility | Detecting the Fn key, pasting text (Cmd+V) | yes |
 | Screen Recording | Screenshots while speaking | only with screenshots |
+| System Audio Recording | The other side's audio in meeting transcripts | only with meetings |
 
 Eppur shows a setup window on launch if something is missing. macOS occasionally asks on its own whether screen recording should stay allowed – that is system behavior.
 
@@ -110,6 +112,10 @@ curl -s -X POST http://127.0.0.1:47823/v1/transcribe \
 # Correct text only
 curl -s -X POST http://127.0.0.1:47823/v1/correct \
   -H 'Content-Type: application/json' -d '{"text":"…"}'
+
+# Summarize a transcript (text or history ID)
+curl -s -X POST http://127.0.0.1:47823/v1/summarize \
+  -H 'Content-Type: application/json' -d '{"id":"…"}'
 ```
 
 ### Command line: `eppur`
@@ -131,7 +137,7 @@ eppur mcp                        # print the Claude Code setup command
 claude mcp add --transport http --scope user eppur http://127.0.0.1:47823/mcp
 ```
 
-Tools: `get_latest_transcript`, `list_transcripts`, `search_transcripts`, `get_transcript`, `transcribe_file`, `transcribe_url`, `correct_text`.
+Tools: `get_latest_transcript`, `list_transcripts`, `search_transcripts`, `get_transcript`, `transcribe_file`, `transcribe_url`, `correct_text`, `summarize_transcript`.
 
 CLI and MCP can be turned off under Settings → Integrations. There is no access key: the endpoint is reachable from this Mac only, but any local program can use it while it is enabled.
 

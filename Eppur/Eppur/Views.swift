@@ -32,6 +32,17 @@ struct MenuView: View {
         }
         Toggle("Automatisch einfügen", isOn: Bindable(controller.settings).autoPaste)
         Toggle("Töne bei Start/Ende", isOn: Bindable(controller.settings).sounds)
+        Toggle("Meetings erkennen und nachfragen", isOn: Bindable(controller.settings).meetingTranscription)
+        switch controller.meetings.state {
+        case .idle:
+            Button("Meeting-Modus starten") { controller.meetings.startManually() }
+                .keyboardShortcut("m")
+        case .recording(let app, _):
+            Button("● Meeting-Modus beenden (\(app))") { controller.meetings.finish() }
+                .keyboardShortcut("m")
+        case .finishing(let app):
+            Text("Mitschrift \(app) wird fertiggestellt …")
+        }
 
         Divider()
 
@@ -106,6 +117,7 @@ struct EntryRow: View {
     let copied: Bool
     let onCopy: () -> Void
     let onDelete: () -> Void
+    var meetings: MeetingController?
 
     private var durationText: String {
         guard entry.duration >= 60 else { return String(format: "%.1f s", entry.duration) }
@@ -115,6 +127,10 @@ struct EntryRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
+                if let app = entry.meetingApp {
+                    Label("Meeting · \(app)", systemImage: "person.2.wave.2")
+                        .font(.caption.weight(.medium))
+                }
                 if let file = entry.sourceFile {
                     Label(file, systemImage: "doc.richtext")
                         .font(.caption.weight(.medium))
@@ -142,6 +158,9 @@ struct EntryRow: View {
                     .foregroundStyle(.secondary)
                     .italic()
             } else {
+                if entry.meetingApp != nil, let meetings {
+                    MeetingSummaryView(entry: entry, meetings: meetings)
+                }
                 Text(entry.text)
                     .textSelection(.enabled)
                 if let raw = entry.rawText, raw != entry.text {
@@ -166,6 +185,40 @@ struct EntryRow: View {
             }
         }
         .padding(.vertical, 6)
+    }
+}
+
+/// Zusammenfassung einer Meeting-Mitschrift: auf Knopfdruck, danach gespeichert.
+private struct MeetingSummaryView: View {
+    let entry: TranscriptEntry
+    let meetings: MeetingController
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if let summary = entry.summary {
+                Text(summary)
+                    .textSelection(.enabled)
+                    .padding(10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 8))
+            }
+            HStack(spacing: 8) {
+                if meetings.summarizing.contains(entry.id) {
+                    ProgressView().controlSize(.small)
+                    Text("Fasse zusammen …").font(.caption).foregroundStyle(.secondary)
+                } else {
+                    Button(entry.summary == nil ? "Zusammenfassen" : "Neu zusammenfassen", systemImage: "text.badge.star") {
+                        meetings.summarize(entry)
+                    }
+                    .controlSize(.small)
+                    .disabled(entry.text.isEmpty || !Platform.hasLocalService)
+                    .help(Platform.hasLocalService ? "Kurzfassung, Entscheidungen, Aufgaben – mit dem Korrekturmodell" : "Braucht den lokalen Eppur-Dienst (Apple Silicon)")
+                }
+                if let error = meetings.summaryError[entry.id] {
+                    Text(error).font(.caption).foregroundStyle(.red).lineLimit(2)
+                }
+            }
+        }
     }
 }
 
@@ -223,6 +276,20 @@ struct GeneralSettings: View {
             } footer: {
                 SettingsHint(text: "Der Text landet immer auch in der Zwischenablage. „Text + Bild parallel“: In Claude Code fügt Ctrl+V zusätzlich das erste Bild ein. Mit Bildpfaden kann ein Agent alle Screenshots selbst lesen.")
             }
+        }
+    }
+}
+
+struct MeetingSettings: View {
+    @Bindable var settings: AppSettings
+
+    var body: some View {
+        Section {
+            Toggle("Meetings erkennen und nachfragen", isOn: $settings.meetingTranscription)
+        } header: {
+            Text("Meetings")
+        } footer: {
+            SettingsHint(text: "Nutzt Zoom, Teams, Webex, FaceTime, Slack oder ein Browser das Mikrofon, fragt Eppur: „Mitschreiben?“ Erst nach „Ja“ startet der Meeting-Modus; er endet mit dem Meeting. Von Hand: Menü → Meeting-Modus starten. Das Mikrofon musst du nicht umstellen: Eppur hört dasselbe Mikrofon wie die Meeting-App („Ich“) und den Ton der anderen direkt vom Mac („Gegenüber“). Die Mitschrift landet unter Transkripte und lässt sich dort zusammenfassen. Beim ersten Mal fragt macOS nach der Freigabe für Systemaudio. Mit Spracherkennung „API“ geht der Ton an den Anbieter, sonst bleibt alles auf dem Mac. Hol vorher die Zustimmung der anderen ein.")
         }
     }
 }

@@ -28,6 +28,7 @@ final class AppController {
     let settings: AppSettings
     let history: HistoryStore
     let files: FileTranscriber
+    let meetings: MeetingController
 
     @ObservationIgnored private let fnMonitor = FnKeyMonitor()
     @ObservationIgnored private let recorder = AudioRecorder()
@@ -51,6 +52,7 @@ final class AppController {
         self.settings = settings
         self.history = history
         files = FileTranscriber(history: history, settings: settings)
+        meetings = MeetingController(settings: settings, history: history)
     }
 
     func start() {
@@ -71,6 +73,7 @@ final class AppController {
         // Keine Systemdialoge beim Start – fehlende Freigaben zeigt das Einrichtungsfenster.
         if Platform.hasLocalService, settings.engine == .local { EppurService.shared.startMonitoring() }
         Updater.shared.startAutomaticChecks()
+        meetings.start()
     }
 
     // MARK: - Aufnahme

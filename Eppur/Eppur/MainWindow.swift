@@ -179,7 +179,9 @@ struct HomeView: View {
 private enum StageText {
     static func headline(_ controller: AppController) -> String {
         switch controller.phase {
-        case .idle: "Halte Fn und sprich."
+        case .idle:
+            if case .recording(let app, _) = controller.meetings.state { "Meeting (\(app)) wird mitgeschrieben." }
+            else { "Halte Fn und sprich." }
         case .recording:
             controller.captureCount > 0
                 ? "Höre zu · \(controller.captureCount) Bild\(controller.captureCount == 1 ? "" : "er")"
@@ -213,8 +215,30 @@ private struct StageView: View {
                 }
             }
             .frame(height: 36, alignment: .leading)
+            MeetingModeButton(meetings: controller.meetings)
         }
         .animation(.easeOut(duration: 0.2), value: controller.phase)
+    }
+}
+
+/// Meeting-Modus von Hand starten oder beenden.
+private struct MeetingModeButton: View {
+    let meetings: MeetingController
+
+    var body: some View {
+        switch meetings.state {
+        case .idle:
+            Button("Meeting-Modus starten", systemImage: "person.2.wave.2") { meetings.startManually() }
+                .help("Mikrofon = Ich, Ton vom Mac = Gegenüber. Kein Umstellen nötig.")
+        case .recording:
+            Button("Meeting-Modus beenden", systemImage: "stop.circle.fill") { meetings.finish() }
+                .tint(.red)
+        case .finishing:
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.small)
+                Text("Mitschrift wird fertiggestellt …").foregroundStyle(.secondary)
+            }
+        }
     }
 }
 
@@ -625,11 +649,13 @@ private struct TranscriptsPage: View {
                 .frame(maxHeight: .infinity)
             } else {
                 List(filtered) { entry in
-                    EntryRow(entry: entry, copied: copiedID == entry.id) {
-                        copy(entry)
-                    } onDelete: {
-                        controller.history.delete(entry)
-                    }
+                    EntryRow(
+                        entry: entry,
+                        copied: copiedID == entry.id,
+                        onCopy: { copy(entry) },
+                        onDelete: { controller.history.delete(entry) },
+                        meetings: controller.meetings
+                    )
                 }
                 .listStyle(.inset)
                 .overlay {
@@ -661,6 +687,7 @@ private struct SettingsPage: View {
             TranscriptionSettings(settings: settings)
             if Platform.hasLocalService { VocabularySettings() }
             GeneralSettings(settings: settings)
+            MeetingSettings(settings: settings)
             ScreenshotSettings(settings: settings)
             SoundSettings(settings: settings)
             IntegrationSettings()

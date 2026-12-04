@@ -1,18 +1,24 @@
 # Status · move_AI
 Zustand: aktiv
-Aktualisiert: 2026-11-17
+Aktualisiert: 2026-12-04
 
 ## Nächster Schritt
 Beta-Tester (Intel) als Collaborator auf tpa339/eppur einladen; er installiert v1.1 per Agent-Prompt aus der README und testet Mistral.
 
 ## Zuletzt
+- 2026-12-04: Meeting-Modus per install.sh installiert, vom Nutzer im echten Anruf bestätigt. Nicht committet.
+- 2026-12-04: Meeting-Modus wie bei Notion: erkanntes Meeting → Karte „Mitschreiben? Ja/Nein“ (60 s, ohne Antwort keine Aufnahme), Erkennung standardmäßig an; von Hand über Menü (⌘M) oder Hauptfenster. Davor: Meeting-Mitschrift: Erkennung über Core-Audio-Prozessliste (Meeting-App hält Mikrofon), zwei Spuren Mikrofon „Ich“ + Systemton „Gegenüber“ (Process-Tap), Abschnitte laufend transkribiert, Echo-Filter satzweise. Dienst: `/v1/summarize` + MCP `summarize_transcript`. Builds grün, `Eppur/scripts/test-meeting.sh` PASS (Kopfhörer + Lautsprecher). Nicht installiert, kein echter Anruf getestet.
+- 2026-11-18: Diagnose „Fn geht nicht mehr“: Fn wird erkannt, Aufnahme scheitert in AudioRecorder.start (installTap: Eingang 24 kHz, Engine erwartet noch 48 kHz nach Wechsel des Mikrofons). Nicht das macOS-Update.
 - 2026-11-17: v1.2 (Video-Transkription) committet, gepusht, GitHub-Release v1.2 mit Eppur-1.2.zip angelegt. Repo war privat (Update-Prüfung bekam 404) → jetzt öffentlich; Release-API und ZIP-Download anonym geprüft (200).
 - 2026-11-17: Videodateien (mp4, mov, m4v, …) transkribieren: App löst die Tonspur per AVAssetExportSession als m4a in den Sitzungsordner (Video wird nicht kopiert), Fehlermeldung bei Video ohne Ton; Drop/Dateiauswahl/Texte angepasst. Build ok; Herauslösen + Parakeet am Test-MP4 geprüft. Nicht committet, nicht in /Applications installiert.
 - 2026-11-14: v1.1 für Intel: Build-Ziel macOS 26, Universal-App (arm64+x86_64); auf Intel kein lokaler Dienst, Spracherkennung per API mit Anbieter-Auswahl (Standard Mistral `voxtral-small-transcribe-3-0`, OpenRouter, eigene). Update-Funktion über GitHub Releases (Signaturprüfung gegen eigenes Zertifikat, Tausch + Neustart). `Eppur/scripts/release.sh` (Universal-ZIP + GitHub-Release). Intel-Teil unter Rosetta gestartet (kein Dienst gestartet), v1.1 in /Applications, Freigaben erhalten. Mistral-API mit echtem Schlüssel und Update-Ablauf Ende-zu-Ende noch ungetestet.
 - 2026-11-12: Hauptfenster „Eppur“ (MainWindow.swift): öffnet per Klick aufs App-Symbol; alles in einem Fenster (Seiten Jetzt/Transkripte/Einstellungen/Einrichtung, keine separaten Fenster mehr). Bühne „Höre zu“ mit Wellenform, Einstellungen als anklickbarer Satz inkl. Modelle mit Statuspunkt, letzte 3 Transkripte, Audio-Drop. Gestaltung danach beruhigt (Nutzerwunsch: keine Verläufe): native Fensterleiste mit Seitenumschalter, Systemfarben hell/dunkel, Akzent Indigo (AccentColor). Gebaut, vom Nutzer getestet und für gut befunden (2026-11-13), auf GitHub gepusht.
-- 2026-11-12: Screenshot-Modus während Fn umgebaut: Ebene lässt alle Ereignisse durch (Scrollen/Klicken nativ), Event-Tap hält nur die linke Maustaste zurück – Klick wird an die App nachgereicht, Ziehen = Bereich, langes Halten = Fenster. Per install.sh gebaut, in der laufenden App vom Nutzer bestätigt (Screenshot entsteht).
 
 ## To-dos
+- [x] Meeting-Modus im echten Anruf getestet (Nutzer: „hat geklappt“, 2026-12-04)
+- [ ] Meeting-Modus: Stummschalten > 15 s, AirPods-Wechsel im Anruf, Lautsprecher statt Kopfhörer prüfen
+- [ ] Zusammenfassung: Qwen 2B ordnet Aufgaben teils falsch zu – mit externer API vergleichen
+- [ ] AudioRecorder: Format-Fehler bei Mikrofonwechsel beheben (Engine je Aufnahme neu/Konfigurationswechsel beachten)
 - [x] Metal Toolchain installieren
 - [x] Dienst bauen, Modelle laden, Latenz Parakeet + Qwen messen
 - [x] `install.sh` ausführen

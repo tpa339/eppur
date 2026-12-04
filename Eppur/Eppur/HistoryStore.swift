@@ -21,6 +21,10 @@ struct TranscriptEntry: Codable, Identifiable, Hashable {
     var error: String?
     /// Dateiname, wenn der Eintrag aus einer Audiodatei stammt (nicht aus einem Diktat).
     var sourceFile: String? = nil
+    /// Meeting-Mitschrift aus dieser App (z. B. „Zoom“); der Text trägt dann Sprecher-Marken.
+    var meetingApp: String? = nil
+    /// Zusammenfassung auf Anfrage (nur Meetings).
+    var summary: String? = nil
 }
 
 enum Storage {
@@ -75,6 +79,12 @@ final class HistoryStore {
 
     func add(_ entry: TranscriptEntry) {
         entries.insert(entry, at: 0)
+        save()
+    }
+
+    func update(_ id: UUID, _ change: (inout TranscriptEntry) -> Void) {
+        guard let index = entries.firstIndex(where: { $0.id == id }) else { return }
+        change(&entries[index])
         save()
     }
 

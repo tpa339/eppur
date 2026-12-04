@@ -1,0 +1,21 @@
+# main-gate: checks for pushes to main. All run in parallel.
+# {files} = changed files that match 'files'. Without 'files' the check always runs.
+budget_seconds = 60
+branches = ["main", "master"]
+
+# Inkrementelle Builds in den Ordnern von install.sh: schnell, wenn install.sh schon lief.
+[[check]]
+name = "app-build"
+run = "xcodebuild build -project Eppur/Eppur.xcodeproj -scheme Eppur -configuration Release -destination 'platform=macOS,arch=arm64' -derivedDataPath Eppur/.build-xcode -quiet"
+files = ["Eppur/**"]
+
+[[check]]
+name = "server-build"
+run = "cd EppurServer && xcodebuild build -scheme EppurServer-Package -configuration Release -destination 'platform=macOS,arch=arm64' -derivedDataPath .build-xcode -skipMacroValidation -quiet"
+files = ["EppurServer/**"]
+
+# Braucht den laufenden Eppur-Dienst (127.0.0.1:47823).
+[[check]]
+name = "meeting-test"
+run = "Eppur/scripts/test-meeting.sh"
+files = ["Eppur/Eppur/Meeting*.swift", "Eppur/scripts/meeting-test/**", "Eppur/scripts/test-meeting.sh"]

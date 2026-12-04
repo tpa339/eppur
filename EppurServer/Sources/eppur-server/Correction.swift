@@ -172,20 +172,46 @@ actor CorrectionService {
         let prompt = "Wortliste: \(list)\n\nTranskript:\n\(raw)"
         let estimatedTokens = raw.count / 2 + 64
 
-        // Antwort entweder vom lokalen Qwen oder von einer OpenAI-kompatiblen API.
+        let answer: String?
+        do {
+            answer = try await generate(instructions: instructions, prompt: prompt, maxTokens: estimatedTokens, timeout: timeout, remote: remote)
+        } catch GenerationError.loading {
+            return CorrectionOutcome(text: raw, applied: false, reason: "Korrekturmodell lädt noch")
+        } catch {
+            return CorrectionOutcome(text: raw, applied: false, reason: "Fehler: \(error.localizedDescription)")
+        }
+
+        guard let answer else {
+            return CorrectionOutcome(text: raw, applied: false, reason: "Zeitlimit")
+        }
+        let cleaned = Self.clean(answer)
+        if let rejection = Self.rejection(raw: raw, corrected: cleaned, vocabulary: vocabulary) {
+            return CorrectionOutcome(text: raw, applied: false, reason: rejection)
+        }
+        return CorrectionOutcome(text: cleaned, applied: cleaned != raw, reason: nil)
+    }
+
+    enum GenerationError: LocalizedError {
+        case loading
+        var errorDescription: String? { "Sprachmodell lädt noch" }
+    }
+
+    /// Eine Antwort vom lokalen Qwen oder von einer OpenAI-kompatiblen API.
+    /// - Returns: nil bei Zeitüberschreitung.
+    func generate(instructions: String, prompt: String, maxTokens: Int, timeout: Duration, remote: RemoteLLM? = nil) async throws -> String? {
         let generate: @Sendable () async throws -> String
         if let remote {
-            generate = { try await remote.complete(system: instructions, user: prompt, maxTokens: estimatedTokens) }
+            generate = { try await remote.complete(system: instructions, user: prompt, maxTokens: maxTokens) }
         } else {
             // Nicht auf einen laufenden Download warten: Diktate sollen nie blockieren.
             guard let container else {
                 if loading == nil { Task { try? await self.load() } }
-                return CorrectionOutcome(text: raw, applied: false, reason: "Korrekturmodell lädt noch")
+                throw GenerationError.loading
             }
             let session = ChatSession(
                 container,
                 instructions: instructions,
-                generateParameters: GenerateParameters(maxTokens: estimatedTokens, temperature: 0),
+                generateParameters: GenerateParameters(maxTokens: maxTokens, temperature: 0),
                 additionalContext: ["enable_thinking": false]
             )
             // Die Sitzung wird nur in diesem einen Aufruf benutzt.
@@ -203,31 +229,16 @@ actor CorrectionService {
                 }
             }
         }
-
-        let answer: String?
-        do {
-            answer = try await withThrowingTaskGroup(of: String?.self) { group in
-                group.addTask { try await generate() }
-                group.addTask {
-                    try await Task.sleep(for: timeout)
-                    return nil
-                }
-                let first = try await group.next() ?? nil
-                group.cancelAll()
-                return first
+        return try await withThrowingTaskGroup(of: String?.self) { group in
+            group.addTask { try await generate() }
+            group.addTask {
+                try await Task.sleep(for: timeout)
+                return nil
             }
-        } catch {
-            return CorrectionOutcome(text: raw, applied: false, reason: "Fehler: \(error.localizedDescription)")
+            let first = try await group.next() ?? nil
+            group.cancelAll()
+            return first
         }
-
-        guard let answer else {
-            return CorrectionOutcome(text: raw, applied: false, reason: "Zeitlimit")
-        }
-        let cleaned = Self.clean(answer)
-        if let rejection = Self.rejection(raw: raw, corrected: cleaned, vocabulary: vocabulary) {
-            return CorrectionOutcome(text: raw, applied: false, reason: rejection)
-        }
-        return CorrectionOutcome(text: cleaned, applied: cleaned != raw, reason: nil)
     }
 
     // MARK: - Hilfsfunktionen

@@ -20,11 +20,16 @@ struct HistoryEntry {
     var imagePaths: [String]
     var engine: String
     var duration: Double
+    /// Gesetzt bei Meeting-Mitschriften (z. B. „Zoom“); der Text trägt dann Sprecher-Marken.
+    var meetingApp: String?
+    var summary: String?
 
     var json: [String: Any] {
         var d: [String: Any] = ["id": id, "date": date, "text": text, "images": imagePaths,
                                 "engine": engine, "duration_s": (duration * 10).rounded() / 10]
         if let rawText { d["raw_text"] = rawText }
+        if let meetingApp { d["kind"] = "meeting"; d["meeting_app"] = meetingApp }
+        if let summary { d["summary"] = summary }
         return d
     }
 }
@@ -44,9 +49,15 @@ enum History {
                 rawText: item["rawText"] as? String,
                 imagePaths: item["imagePaths"] as? [String] ?? [],
                 engine: item["engine"] as? String ?? "",
-                duration: item["duration"] as? Double ?? 0
+                duration: item["duration"] as? Double ?? 0,
+                meetingApp: item["meetingApp"] as? String,
+                summary: item["summary"] as? String
             )
         }
+    }
+
+    static func entry(id: String) -> HistoryEntry? {
+        load().first { $0.id.caseInsensitiveCompare(id) == .orderedSame }
     }
 
     static func search(_ query: String?, limit: Int) -> [HistoryEntry] {
@@ -78,7 +89,9 @@ enum MCP {
              ["limit": ["type": "integer", "description": "Anzahl (Standard 10)"]], []),
         tool("search_transcripts", "Volltextsuche im Eppur-Verlauf.",
              ["query": ["type": "string"], "limit": ["type": "integer", "description": "Anzahl (Standard 20)"]], ["query"]),
-        tool("get_transcript", "Ein Diktat per ID.", ["id": ["type": "string"]], ["id"]),
+        tool("get_transcript", "Ein Diktat oder eine Meeting-Mitschrift per ID.", ["id": ["type": "string"]], ["id"]),
+        tool("summarize_transcript", "Eintrag kurz zusammenfassen (lokal mit Qwen): Kurzfassung, Entscheidungen, Aufgaben, offene Fragen. Für Meeting-Mitschriften (Sprecher „Ich“/„Gegenüber“).",
+             ["id": ["type": "string", "description": "ID; ohne ID die neueste Meeting-Mitschrift"]], []),
         tool("transcribe_file", "Lokale Audio-/Videodatei lokal transkribieren (Parakeet).",
              ["path": ["type": "string", "description": "Absoluter Pfad"],
               "language": ["type": "string", "description": "de, en oder auto (Standard)"],
@@ -115,7 +128,7 @@ enum MCP {
                 "protocolVersion": supportedVersions.contains(requested) ? requested : supportedVersions[0],
                 "capabilities": ["tools": ["listChanged": false]],
                 "serverInfo": ["name": "eppur", "version": "1.0"],
-                "instructions": "Eppur: lokaler Diktat-Verlauf und lokale Transkription (Parakeet + Qwen) auf diesem Mac.",
+                "instructions": "Eppur: lokaler Verlauf (Diktate und Meeting-Mitschriften mit Sprechern „Ich“/„Gegenüber“), lokale Transkription (Parakeet) und Zusammenfassung (Qwen) auf diesem Mac.",
             ])
         case "ping":
             return result([String: Any]())
@@ -160,8 +173,18 @@ enum MCP {
             return History.search(query, limit: args["limit"] as? Int ?? 20).map(\.json)
         case "get_transcript":
             guard let id = args["id"] as? String else { throw ToolError.missing("id") }
-            guard let entry = History.load().first(where: { $0.id.caseInsensitiveCompare(id) == .orderedSame }) else { throw ToolError.notFound(id) }
+            guard let entry = History.entry(id: id) else { throw ToolError.notFound(id) }
             return entry.json
+        case "summarize_transcript":
+            let entry: HistoryEntry?
+            if let id = args["id"] as? String {
+                entry = History.entry(id: id)
+                if entry == nil { throw ToolError.notFound(id) }
+            } else {
+                entry = History.load().first { $0.meetingApp != nil }
+                if entry == nil { throw ToolError.notFound("(keine Meeting-Mitschrift)") }
+            }
+            return ["id": entry!.id, "summary": try await Summary.summarize(entry!.text, remote: nil)]
         case "transcribe_file":
             guard let path = args["path"] as? String else { throw ToolError.missing("path") }
             let file = URL(fileURLWithPath: (path as NSString).expandingTildeInPath)

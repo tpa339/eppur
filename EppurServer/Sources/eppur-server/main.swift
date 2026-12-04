@@ -6,6 +6,7 @@
 //  POST /v1/audio/transcriptions   multipart: file, language?, correct? (Standard: true), prompt?
 //  POST /v1/transcribe             JSON: {"path"|"url", "language"?, "correct"? (Standard: false)}
 //  POST /v1/correct                JSON: {"text", "vocabulary"?: [String]}
+//  POST /v1/summarize              JSON: {"text"} oder {"id"} (Eintrag im Verlauf)
 //
 
 import Foundation
@@ -161,6 +162,25 @@ func route(_ request: HTTPRequest) async -> HTTPResponse {
             if let reason = outcome.reason { result["correction_note"] = reason }
             return .json(result)
 
+        case ("POST", "/v1/summarize"):
+            guard let json = try JSONSerialization.jsonObject(with: request.body) as? [String: Any] else {
+                return .error("JSON erwartet", status: 400)
+            }
+            let text: String
+            if let given = json["text"] as? String {
+                text = given
+            } else if let id = json["id"] as? String {
+                guard let entry = History.entry(id: id) else { return .error("Kein Eintrag mit ID \(id)", status: 404) }
+                text = entry.text
+            } else {
+                return .error("'text' oder 'id' angeben", status: 400)
+            }
+            let t0 = Date()
+            let summary = try await Summary.summarize(text, remote: RemoteLLM.from(
+                baseURL: json["correction_base_url"] as? String, model: json["correction_model"] as? String,
+                apiKey: json["correction_api_key"] as? String))
+            return .json(["summary": summary, "summary_ms": Int(Date().timeIntervalSince(t0) * 1000)])
+
         default:
             return .error("Unbekannter Pfad \(request.method) \(request.path)", status: 404)
         }
@@ -194,7 +214,7 @@ func routeIntegrations(_ request: HTTPRequest) async throws -> HTTPResponse {
         return .json(History.search(nil, limit: 1).first?.json ?? [:])
     case ("GET", _) where request.path.hasPrefix("/v1/transcripts/"):
         let id = String(request.path.dropFirst("/v1/transcripts/".count))
-        guard let entry = History.load().first(where: { $0.id.caseInsensitiveCompare(id) == .orderedSame }) else {
+        guard let entry = History.entry(id: id) else {
             return .error("Kein Diktat mit ID \(id)", status: 404)
         }
         return .json(entry.json)
