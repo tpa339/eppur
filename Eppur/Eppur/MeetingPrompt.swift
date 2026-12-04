@@ -57,27 +57,52 @@ private struct MeetingPromptView: View {
     let answer: (Bool) -> Void
 
     var body: some View {
-        HStack(alignment: .center, spacing: 14) {
+        HStack(spacing: 14) {
             Image(systemName: "person.2.wave.2.fill")
-                .font(.title2)
+                .font(.system(size: 20, weight: .medium))
                 .foregroundStyle(Color.accentColor)
-            VStack(alignment: .leading, spacing: 2) {
+                .frame(width: 40, height: 40)
+                .background(Color.accentColor.opacity(0.15), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+            VStack(alignment: .leading, spacing: 3) {
                 Text("Meeting erkannt\(app == "Browser" ? " im Browser" : " in \(app)")")
-                    .font(.headline)
+                    .font(.system(size: 14, weight: .semibold))
                 Text("Mitschreiben? Ich und Gegenüber getrennt.")
-                    .font(.callout)
+                    .font(.system(size: 12))
                     .foregroundStyle(.secondary)
             }
-            Spacer(minLength: 8)
-            Button("Nein") { answer(false) }
-                .controlSize(.large)
-            Button("Ja") { answer(true) }
-                .controlSize(.large)
-                .buttonStyle(.borderedProminent)
+            .fixedSize()
+            Spacer(minLength: 28)
+            HStack(spacing: 8) {
+                Button("Nein") { answer(false) }
+                    .buttonStyle(PromptButtonStyle(prominent: false))
+                Button("Ja") { answer(true) }
+                    .buttonStyle(PromptButtonStyle(prominent: true))
+            }
         }
-        .padding(16)
-        .frame(width: 440)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(.separator))
+        .padding(.leading, 14)
+        .padding(.trailing, 16)
+        .padding(.vertical, 14)
+        .fixedSize()
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(.separator))
+    }
+}
+
+/// Eigene Form: Das Panel wird nie aktiv, Systemknöpfe blieben sonst grau.
+private struct PromptButtonStyle: ButtonStyle {
+    let prominent: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 13, weight: prominent ? .semibold : .medium))
+            .foregroundStyle(prominent ? Color.white : Color.primary)
+            .frame(minWidth: 52)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 7)
+            .background(
+                prominent ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(Color.primary.opacity(0.1)),
+                in: Capsule(style: .continuous))
+            .opacity(configuration.isPressed ? 0.75 : 1)
+            .contentShape(Capsule(style: .continuous))
     }
 }

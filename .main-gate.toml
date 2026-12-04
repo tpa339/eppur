@@ -19,3 +19,8 @@ files = ["EppurServer/**"]
 name = "meeting-test"
 run = "Eppur/scripts/test-meeting.sh"
 files = ["Eppur/Eppur/Meeting*.swift", "Eppur/scripts/meeting-test/**", "Eppur/scripts/test-meeting.sh"]
+
+[[check]]
+name = "g2-curves"
+run = "Eppur/scripts/check-g2-curves.sh"
+files = ["Eppur/Eppur/*.swift", "Eppur/scripts/check-g2-curves.sh"]

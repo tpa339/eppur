@@ -151,14 +151,14 @@ struct HomeView: View {
         }
         .overlay {
             if dropTargeted {
-                RoundedRectangle(cornerRadius: 12)
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .strokeBorder(Color.accentColor, style: StrokeStyle(lineWidth: 2, dash: [7, 5]))
-                    .background(Color.accentColor.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
+                    .background(Color.accentColor.opacity(0.06), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .overlay {
                         Label("Audio oder Video ablegen", systemImage: "waveform.badge.plus")
                             .font(.headline)
                             .padding(.horizontal, 14).padding(.vertical, 8)
-                            .background(.regularMaterial, in: Capsule())
+                            .background(.regularMaterial, in: Capsule(style: .continuous))
                     }
                     .padding(8)
                     .allowsHitTesting(false)
@@ -261,8 +261,8 @@ private struct CompactStage: View {
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 9)
-            .background(.regularMaterial, in: Capsule())
-            .overlay(Capsule().strokeBorder(.separator))
+            .background(.regularMaterial, in: Capsule(style: .continuous))
+            .overlay(Capsule(style: .continuous).strokeBorder(.separator))
             .shadow(color: .black.opacity(0.12), radius: 8, y: 3)
             .padding(.bottom, 16)
         }
@@ -276,7 +276,7 @@ private struct Waveform: View {
     var body: some View {
         HStack(alignment: .center, spacing: 3) {
             ForEach(Array(levels.enumerated()), id: \.offset) { _, level in
-                Capsule()
+                Capsule(style: .continuous)
                     .fill(Color.accentColor)
                     .frame(width: 4, height: max(4, level * height))
             }
@@ -301,8 +301,8 @@ private struct GestureLegend: View {
             Text(key)
                 .font(.callout.weight(.medium))
                 .padding(.horizontal, 7).padding(.vertical, 2)
-                .background(.quaternary.opacity(0.6), in: RoundedRectangle(cornerRadius: 5))
-                .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(.separator))
+                .background(.quaternary.opacity(0.6), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(.separator))
             Text(text).foregroundStyle(.secondary)
         }
     }
@@ -459,7 +459,7 @@ private struct Token: View {
             }
             .padding(.horizontal, 4)
             .padding(.vertical, 1)
-            .background(Color.accentColor.opacity(hovering ? 0.12 : 0), in: RoundedRectangle(cornerRadius: 5))
+            .background(Color.accentColor.opacity(hovering ? 0.12 : 0), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
             .overlay(alignment: .bottom) {
                 Line()
                     .stroke(Color.accentColor.opacity(hovering ? 1 : 0.6), style: StrokeStyle(lineWidth: 1.5, dash: [2, 2.5]))
@@ -601,7 +601,7 @@ private struct RecentRow: View {
             }
             .padding(.vertical, 10)
             .padding(.horizontal, 8)
-            .background(Color.primary.opacity(hovering ? 0.04 : 0), in: RoundedRectangle(cornerRadius: 6))
+            .background(Color.primary.opacity(hovering ? 0.04 : 0), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

@@ -92,7 +92,8 @@ struct NotchView: View {
                height: isActive ? metrics.expandedSize.height : metrics.notchHeight)
         .background(.black)
         .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: isActive ? 22 : 10,
-                                          bottomTrailingRadius: isActive ? 22 : 10))
+                                          bottomTrailingRadius: isActive ? 22 : 10,
+                                          style: .continuous))
         .opacity(isActive ? 1 : 0)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .animation(.spring(response: 0.38, dampingFraction: 0.78), value: isActive)
@@ -166,7 +167,7 @@ struct WaveformView: View {
     var body: some View {
         HStack(alignment: .center, spacing: 3) {
             ForEach(levels.indices, id: \.self) { index in
-                Capsule()
+                Capsule(style: .continuous)
                     .fill(LinearGradient(colors: [.white, .white.opacity(0.65)], startPoint: .top, endPoint: .bottom))
                     .frame(width: 3, height: max(3, levels[index] * 24))
             }

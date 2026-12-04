@@ -90,7 +90,7 @@ private struct PermissionRow: View {
                     Text(title).font(.body.weight(.medium))
                     if !required {
                         Text("optional").font(.caption2).padding(.horizontal, 5).padding(.vertical, 1)
-                            .background(.quaternary, in: Capsule())
+                            .background(.quaternary, in: Capsule(style: .continuous))
                     }
                 }
                 Text(detail).font(.caption).foregroundStyle(.secondary)
@@ -106,7 +106,7 @@ private struct PermissionRow: View {
             }
         }
         .padding(12)
-        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 10))
+        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 }
 

@@ -200,7 +200,7 @@ private struct MeetingSummaryView: View {
                     .textSelection(.enabled)
                     .padding(10)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 8))
+                    .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             }
             HStack(spacing: 8) {
                 if meetings.summarizing.contains(entry.id) {
@@ -236,8 +236,8 @@ private struct Thumbnail: View {
             }
         }
         .frame(height: 90)
-        .clipShape(RoundedRectangle(cornerRadius: 6))
-        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.quaternary))
+        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(.quaternary))
         .onTapGesture(count: 2) {
             NSWorkspace.shared.open(URL(fileURLWithPath: path))
         }

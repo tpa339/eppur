@@ -11,6 +11,7 @@
 //
 
 import AppKit
+import SwiftUI
 
 final class CaptureOverlayController {
     var onCapture: ((CaptureTarget) -> Void)?
@@ -258,7 +259,7 @@ final class CaptureView: NSView {
         } else if let highlight, let local = local(highlight), local.intersects(bounds) {
             NSColor.systemBlue.withAlphaComponent(0.18).setFill()
             local.fill(using: .sourceOver)
-            let path = NSBezierPath(roundedRect: local.insetBy(dx: 1, dy: 1), xRadius: 10, yRadius: 10)
+            let path = NSBezierPath.continuous(local.insetBy(dx: 1, dy: 1), radius: 10)
             path.lineWidth = 2
             NSColor.systemBlue.withAlphaComponent(0.8).setStroke()
             path.stroke()
@@ -298,7 +299,14 @@ final class CaptureView: NSView {
         let origin = NSPoint(x: rect.maxX + 6, y: rect.minY - size.height - 6)
         let background = NSRect(origin: origin, size: size).insetBy(dx: -5, dy: -3)
         NSColor.black.withAlphaComponent(0.7).setFill()
-        NSBezierPath(roundedRect: background, xRadius: 4, yRadius: 4).fill()
+        NSBezierPath.continuous(background, radius: 4).fill()
         label.draw(at: origin, withAttributes: attributes)
+    }
+}
+
+extension NSBezierPath {
+    /// Abgerundetes Rechteck mit kontinuierlichen Ecken (G2) wie in SwiftUI `.continuous`.
+    static func continuous(_ rect: NSRect, radius: CGFloat) -> NSBezierPath {
+        NSBezierPath(cgPath: RoundedRectangle(cornerRadius: radius, style: .continuous).path(in: rect).cgPath)
     }
 }
