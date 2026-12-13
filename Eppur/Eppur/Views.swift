@@ -6,6 +6,7 @@
 //
 
 import AppKit
+import AVFoundation
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -247,6 +248,65 @@ private struct Thumbnail: View {
 
 // MARK: - Einstellungen
 
+/// Speichert die API-Felder und schickt eine halbe Sekunde Stille an die API.
+/// Erfolg heißt: Adresse, Modell und Schlüssel passen.
+private struct APICheckRow: View {
+    @Bindable var settings: AppSettings
+    @State private var state = CheckState.idle
+
+    enum CheckState: Equatable {
+        case idle, running, ok(String), failed(String)
+    }
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Button(state == .running ? "Teste …" : "Speichern & testen", systemImage: "checkmark.seal") {
+                Task { await check() }
+            }
+            .disabled(state == .running || settings.apiBaseURL.isEmpty || settings.apiModel.isEmpty)
+            switch state {
+            case .idle, .running:
+                EmptyView()
+            case .ok(let text):
+                Label(text, systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+            case .failed(let text):
+                Label(text, systemImage: "xmark.octagon.fill").foregroundStyle(.red).textSelection(.enabled)
+            }
+        }
+        .font(.callout)
+        .onChange(of: settings.apiKey) { state = .idle }
+        .onChange(of: settings.apiBaseURL) { state = .idle }
+        .onChange(of: settings.apiModel) { state = .idle }
+    }
+
+    private func check() async {
+        state = .running
+        // Die Felder speichern schon beim Tippen; hier nur sicherstellen, dass ohne Leerzeichen gespeichert ist.
+        settings.apiKey = settings.apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("eppur-apitest-\(UUID().uuidString).wav")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let started = Date()
+        do {
+            try Self.writeSilence(to: file)
+            let engine = OpenAICompatibleEngine(baseURL: settings.apiBaseURL, model: settings.apiModel,
+                                                apiKey: settings.apiKey, correct: false)
+            _ = try await engine.transcribe(fileURL: file, language: "auto")
+            state = .ok(String(format: "Gespeichert · API antwortet (%.1f s)", Date().timeIntervalSince(started)))
+        } catch {
+            state = .failed(error.localizedDescription)
+        }
+    }
+
+    private static func writeSilence(to url: URL) throws {
+        let format = UploadAudio.format
+        let file = try AVAudioFile(forWriting: url, settings: format.settings, commonFormat: .pcmFormatInt16, interleaved: true)
+        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 8_000) else { return }
+        buffer.frameLength = 8_000 // 0,5 s Stille
+        if let samples = buffer.int16ChannelData?[0] { samples.update(repeating: 0, count: 8_000) }
+        try file.write(from: buffer)
+    }
+}
+
 private struct SettingsHint: View {
     let text: String
     var body: some View {
@@ -370,7 +430,7 @@ struct VocabularySettings: View {
             } header: {
                 Text("Wörterbuch")
             } footer: {
-                SettingsHint(text: "Eine Zeile pro Name oder Fachbegriff. Ähnlich klingende Erkennungen werden auf diese Schreibweise korrigiert, z. B. „Cloudcode“ → „Claude Code“.")
+                SettingsHint(text: "Eine Zeile pro Name oder Fachbegriff: Ähnlich klingende Erkennungen werden auf diese Schreibweise korrigiert, z. B. „Cloudcode“ → „Claude Code“. Feste Ersetzung mit Pfeil, z. B. „SARS -> SaaS“. Beides wirkt nur mit Korrektur, also nicht in Meetings.")
             }
         }
     }
@@ -400,8 +460,16 @@ struct TranscriptionSettings: View {
                     }
                     .pickerStyle(.segmented)
                     TextField("Basis-URL", text: $settings.apiBaseURL, prompt: Text("https://api.mistral.ai/v1"))
+                    let models = APIPreset.matching(baseURL: settings.apiBaseURL).models
+                    if models.count > 1 {
+                        Picker("Vorschlag", selection: $settings.apiModel) {
+                            ForEach(models, id: \.self) { Text($0).tag($0) }
+                            if !models.contains(settings.apiModel) { Text("Eigenes Modell").tag(settings.apiModel) }
+                        }
+                    }
                     TextField("Modell", text: $settings.apiModel, prompt: Text(APIPreset.mistral.model))
                     SecureField("API-Schlüssel", text: $settings.apiKey)
+                    APICheckRow(settings: settings)
                 }
             } header: {
                 Text("Spracherkennung")
@@ -409,7 +477,7 @@ struct TranscriptionSettings: View {
                 SettingsHint(text: settings.engine == .local
                     ? "Parakeet läuft lokal im Eppur-Dienst und erkennt Deutsch und Englisch selbst – auch wenn du mitten im Diktat wechselst."
                     : (Platform.hasLocalService ? "" : "Auf Intel-Macs läuft die Spracherkennung über eine API. ")
-                      + "Vorschlag: Mistral (Voxtral Small Transcribe 3) – Schlüssel unter console.mistral.ai. OpenRouter und andere OpenAI-kompatible Server gehen ebenso; Basis-URL und Modell frei eintragbar. Ruft POST {Basis-URL}/audio/transcriptions auf; die Aufnahme verlässt dann deinen Mac. Der Schlüssel liegt im Schlüsselbund.")
+                      + "Vorschlag: Mistral (Voxtral Small Transcribe 3) – Schlüssel unter console.mistral.ai. OpenRouter (Whisper large-v3 und large-v3-turbo), Requesty (router.requesty.ai) und andere OpenAI-kompatible Server gehen ebenso; Basis-URL und Modell frei eintragbar. Ruft POST {Basis-URL}/audio/transcriptions auf; die Aufnahme verlässt dann deinen Mac. Der Schlüssel liegt im Schlüsselbund.")
             }
 
             if Platform.hasLocalService {
@@ -429,7 +497,7 @@ struct TranscriptionSettings: View {
                 Text("Korrektur")
             } footer: {
                 SettingsHint(text: settings.correctionProvider == .api && settings.correction
-                    ? "Chat-API im OpenAI-Format: OpenAI (https://api.openai.com/v1), OpenRouter (https://openrouter.ai/api/v1), Ollama (http://localhost:11434/v1) u. a. Der Text verlässt dann deinen Mac. Wörterbuch und Schutz vor Umformulierungen gelten weiter."
+                    ? "Chat-API im OpenAI-Format: OpenAI (https://api.openai.com/v1), OpenRouter (https://openrouter.ai/api/v1), Requesty (https://router.requesty.ai/v1), Ollama (http://localhost:11434/v1) u. a. Der Text verlässt dann deinen Mac. Wörterbuch und Schutz vor Umformulierungen gelten weiter."
                     : "Behebt Schreibfehler, Namen und Satzzeichen mit deinem Wörterbuch. Zu starke Änderungen werden verworfen.")
             }
 

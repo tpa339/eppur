@@ -23,12 +23,14 @@ enum Platform {
 enum APIPreset: String, CaseIterable, Identifiable {
     case mistral
     case openRouter
+    case requesty
     case custom
     var id: String { rawValue }
     var title: String {
         switch self {
         case .mistral: "Mistral"
         case .openRouter: "OpenRouter"
+        case .requesty: "Requesty"
         case .custom: "Eigene"
         }
     }
@@ -36,19 +38,23 @@ enum APIPreset: String, CaseIterable, Identifiable {
         switch self {
         case .mistral: "https://api.mistral.ai/v1"
         case .openRouter: "https://openrouter.ai/api/v1"
+        case .requesty: "https://router.requesty.ai/v1"
         case .custom: ""
         }
     }
-    var model: String {
+    /// Wählbare Modelle; das erste ist der Standard beim Wechsel des Anbieters.
+    var models: [String] {
         switch self {
-        case .mistral: "voxtral-small-transcribe-3-0"
-        case .openRouter: "openai/whisper-large-v3"
-        case .custom: ""
+        case .mistral: ["voxtral-small-transcribe-3-0"]
+        case .openRouter: ["openai/whisper-large-v3", "openai/whisper-large-v3-turbo"]
+        case .requesty: ["deepinfra/openai/whisper-large-v3-turbo", "deepinfra/openai/whisper-large-v3"]
+        case .custom: []
         }
     }
+    var model: String { models.first ?? "" }
     static func matching(baseURL: String) -> APIPreset {
         let trimmed = baseURL.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        return [.mistral, .openRouter].first { trimmed.hasPrefix($0.baseURL) } ?? .custom
+        return [.mistral, .openRouter, .requesty].first { trimmed.hasPrefix($0.baseURL) } ?? .custom
     }
 }
 
@@ -67,7 +73,7 @@ enum EngineKind: String, CaseIterable, Identifiable {
 /// Wer die Nachkorrektur übernimmt.
 enum CorrectionProvider: String, CaseIterable, Identifiable {
     case local   // Qwen 3.5 2B im Eppur-Dienst
-    case api     // OpenAI-kompatible Chat-API (OpenAI, OpenRouter, Ollama, …)
+    case api     // OpenAI-kompatible Chat-API (OpenAI, OpenRouter, Requesty, Ollama, …)
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -247,7 +253,7 @@ enum Vocabulary {
 
     static func load() -> String {
         (try? String(contentsOf: fileURL, encoding: .utf8))
-            ?? "# Eine Zeile pro Name oder Fachbegriff, z. B.\n# Claude Code\n# Parakeet\n"
+            ?? "# Eine Zeile pro Name oder Fachbegriff, z. B.\n# Claude Code\n# Parakeet\n# Feste Ersetzung mit Pfeil, z. B.\n# SARS -> SaaS\n"
     }
 
     static func save(_ text: String) {

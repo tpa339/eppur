@@ -7,7 +7,7 @@ Eppur is a macOS menu bar app for dictation and screenshots that runs **entirely
 - **Hold Fn and speak.** A waveform appears at the notch; when you release the key, the text is pasted into the active app.
 - **Screenshots while you speak.** Clicking and scrolling keep working as usual, so you can switch windows while you talk; drag to capture a region, or press and hold on a window to capture it. The images go to the clipboard together with the text (text and PNG side by side) and their file paths are appended to the text.
 - **Speech recognition:** [Parakeet TDT 0.6B v3](https://huggingface.co/FluidInference/parakeet-tdt-0.6b-v3-coreml) via [FluidAudio](https://github.com/FluidInference/FluidAudio) (CoreML, Neural Engine). German and English are detected automatically.
-- **Correction:** Qwen 3.5 2B (4-bit, [MLX](https://github.com/ml-explore/mlx-swift-lm)) plus a vocabulary for names and technical terms. Rewrites are rejected; only spelling, casing, punctuation and vocabulary fixes are kept. Optionally use any OpenAI-compatible API (OpenAI, OpenRouter, Ollama, …) instead.
+- **Correction:** Qwen 3.5 2B (4-bit, [MLX](https://github.com/ml-explore/mlx-swift-lm)) plus a vocabulary for names and technical terms. Rewrites are rejected; only spelling, casing, punctuation and vocabulary fixes are kept. Optionally use any OpenAI-compatible API (OpenAI, OpenRouter, Requesty, Ollama, …) instead.
 - **Meeting mode.** When Zoom, Teams, Webex, FaceTime, Slack or a browser call uses the microphone, Eppur asks "Meeting detected – transcribe?". After "Yes" (or menu → Meeting-Modus starten) it records two tracks without any microphone switching: your microphone is "Ich" (me), the call audio is "Gegenüber" (the other side). After the call, the transcript with speaker labels is in Transcripts. "Summarize" writes a short summary with decisions, tasks and open questions. Turn detection off in Settings → Meetings. Ask the other participants for consent first.
 - **Local API, CLI and MCP** for agents and scripts – including files and YouTube links.
 
@@ -21,7 +21,7 @@ Eppur questions a few of those: that good speech recognition needs the cloud, th
 
 - macOS 26 or later
 - **Apple silicon:** everything runs locally (Parakeet + Qwen).
-- **Intel Macs:** the local models are not available. Speech recognition runs through an OpenAI-compatible API instead – suggested: [Mistral](https://console.mistral.ai) with `voxtral-small-transcribe-3-0`; OpenRouter or any other compatible server works too. Correction, vocabulary, CLI and MCP need the local service and are Apple-silicon only.
+- **Intel Macs:** the local models are not available. Speech recognition runs through an OpenAI-compatible API instead – suggested: [Mistral](https://console.mistral.ai) with `voxtral-small-transcribe-3-0`; OpenRouter (Whisper large-v3 or large-v3-turbo), [Requesty](https://requesty.ai) (`deepinfra/openai/whisper-large-v3-turbo`) or any other compatible server works too. Eppur uploads 16 kHz mono audio, splits files longer than 10 minutes, and has a "Save & test" button for the API settings. Correction, vocabulary, CLI and MCP need the local service and are Apple-silicon only.
 - Building from source: Xcode 27 with the Metal Toolchain (`xcodebuild -downloadComponent MetalToolchain`)
 - optional: [`yt-dlp`](https://github.com/yt-dlp/yt-dlp) for video URLs
 
@@ -141,7 +141,7 @@ Tools: `get_latest_transcript`, `list_transcripts`, `search_transcripts`, `get_t
 
 CLI and MCP can be turned off under Settings → Integrations. There is no access key: the endpoint is reachable from this Mac only, but any local program can use it while it is enabled.
 
-Vocabulary: `~/Library/Application Support/Eppur/vocabulary.txt` (one term per line) or in Settings.
+Vocabulary: `~/Library/Application Support/Eppur/vocabulary.txt` (one term per line) or in Settings. A line with an arrow, for example `SARS -> SaaS`, is a fixed replacement of the whole word. Like the vocabulary, it applies only with correction, so not in meetings.
 
 ## Development
 

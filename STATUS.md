@@ -1,11 +1,13 @@
 # Status · move_AI
 Zustand: aktiv
-Aktualisiert: 2026-12-04
+Aktualisiert: 2026-12-13
 
 ## Nächster Schritt
 Beta-Tester (Intel) als Collaborator auf tpa339/eppur einladen; er installiert v1.1 per Agent-Prompt aus der README und testet Mistral.
 
 ## Zuletzt
+- 2026-12-13: v1.3.2: Spracherkennungs-API: Anbieter Requesty (router.requesty.ai), Modellauswahl je Anbieter (OpenRouter und Requesty: Whisper large-v3 und large-v3-turbo). Upload als 16 kHz mono (bis 9-mal kleiner, Wartezeit ca. 2 s statt 5–22 s), Dateien über 10 min in Teilen (Requesty-Grenze 32 MB). Knopf „Speichern & testen“ schickt 0,5 s Stille an die API. Diagnose leiser Eingang: Safari hielt das Mikrofon offen und dämpfte Eppur ca. 100-fach; nach ⌘Q normal.
+- 2026-12-04: Wörterbuch: feste Ersetzungen „falsch -> richtig“ (z. B. „SARS -> SaaS“), ganzes Wort, nur mit Korrektur, nicht in Meetings (Nutzerwunsch). Dienst gebaut, installiert, per `/v1/correct` und `/v1/transcribe` geprüft. App gebaut, nicht installiert. Nicht committet.
 - 2026-12-04: Meeting-Modus per install.sh installiert, vom Nutzer im echten Anruf bestätigt. Nicht committet.
 - 2026-12-04: Meeting-Modus wie bei Notion: erkanntes Meeting → Karte „Mitschreiben? Ja/Nein“ (60 s, ohne Antwort keine Aufnahme), Erkennung standardmäßig an; von Hand über Menü (⌘M) oder Hauptfenster. Davor: Meeting-Mitschrift: Erkennung über Core-Audio-Prozessliste (Meeting-App hält Mikrofon), zwei Spuren Mikrofon „Ich“ + Systemton „Gegenüber“ (Process-Tap), Abschnitte laufend transkribiert, Echo-Filter satzweise. Dienst: `/v1/summarize` + MCP `summarize_transcript`. Builds grün, `Eppur/scripts/test-meeting.sh` PASS (Kopfhörer + Lautsprecher). Nicht installiert, kein echter Anruf getestet.
 - 2026-11-18: Diagnose „Fn geht nicht mehr“: Fn wird erkannt, Aufnahme scheitert in AudioRecorder.start (installTap: Eingang 24 kHz, Engine erwartet noch 48 kHz nach Wechsel des Mikrofons). Nicht das macOS-Update.
