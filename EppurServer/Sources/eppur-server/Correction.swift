@@ -139,8 +139,9 @@ actor CorrectionService {
         let original = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !original.isEmpty else { return CorrectionOutcome(text: raw, applied: false, reason: "leer") }
 
-        // 1. Wörterbuch deterministisch anwenden, 2. LLM für den Rest.
-        let trimmed = Self.applyVocabulary(original, terms: vocabulary)
+        // 1. Feste Ersetzungen und Wörterbuch deterministisch anwenden, 2. LLM für den Rest.
+        let rules = Media.replacements()
+        let trimmed = Self.applyVocabulary(Replacement.apply(rules, to: original), terms: vocabulary)
 
         // Lange Texte (z. B. Videos) absatzweise korrigieren.
         let chunks = Self.chunks(of: trimmed, maxCharacters: 1_200)
@@ -155,7 +156,9 @@ actor CorrectionService {
             anyApplied = anyApplied || result.applied
             if result.reason != nil { lastReason = result.reason }
         }
-        return CorrectionOutcome(text: output.joined(separator: " "), applied: anyApplied, reason: lastReason)
+        // Das LLM darf eine feste Ersetzung nicht zurücknehmen.
+        let text = Replacement.apply(rules, to: output.joined(separator: " "))
+        return CorrectionOutcome(text: text, applied: anyApplied || text != original, reason: lastReason)
     }
 
     private func correctChunk(_ raw: String, vocabulary: [String], timeout: Duration, remote: RemoteLLM? = nil) async -> CorrectionOutcome {

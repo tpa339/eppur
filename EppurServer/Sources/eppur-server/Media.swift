@@ -27,15 +27,25 @@ enum Media {
         return dir
     }
 
-    /// Eine Zeile pro Name/Begriff; Zeilen mit # werden ignoriert.
-    static func vocabulary(extra: [String] = []) -> [String] {
+    /// Zeilen aus vocabulary.txt ohne Leerzeilen und Kommentare (#).
+    private static func vocabularyLines() -> [String] {
         let url = supportDirectory.appendingPathComponent("vocabulary.txt")
-        let fileTerms = (try? String(contentsOf: url, encoding: .utf8))?
+        return (try? String(contentsOf: url, encoding: .utf8))?
             .components(separatedBy: .newlines)
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty && !$0.hasPrefix("#") } ?? []
+    }
+
+    /// Eine Zeile pro Name/Begriff. Ersetzungsregeln („falsch -> richtig“) zählen nicht dazu.
+    static func vocabulary(extra: [String] = []) -> [String] {
+        let fileTerms = vocabularyLines().filter { Replacement(line: $0) == nil }
         var seen = Set<String>()
         return (fileTerms + extra).filter { seen.insert($0.lowercased()).inserted }
+    }
+
+    /// Feste Ersetzungen aus Zeilen wie „SARS -> SaaS“ oder „SARS → SaaS“.
+    static func replacements() -> [Replacement] {
+        vocabularyLines().compactMap(Replacement.init(line:))
     }
 
     static func temporaryDirectory() throws -> URL {
@@ -89,6 +99,29 @@ enum Media {
                 }
             }
             do { try process.run() } catch { continuation.resume(throwing: error) }
+        }
+    }
+}
+
+/// Feste Ersetzung: ganzes Wort bzw. ganze Wortgruppe, ohne Rücksicht auf Groß-/Kleinschreibung.
+struct Replacement: Equatable, Sendable {
+    let from: String
+    let to: String
+
+    init?(line: String) {
+        guard let arrow = line.range(of: "->") ?? line.range(of: "→") else { return nil }
+        from = line[..<arrow.lowerBound].trimmingCharacters(in: .whitespaces)
+        to = line[arrow.upperBound...].trimmingCharacters(in: .whitespaces)
+        guard !from.isEmpty, !to.isEmpty else { return nil }
+    }
+
+    static func apply(_ rules: [Replacement], to text: String) -> String {
+        rules.reduce(text) { result, rule in
+            let pattern = "(?<![\\p{L}\\p{N}])" + NSRegularExpression.escapedPattern(for: rule.from) + "(?![\\p{L}\\p{N}])"
+            guard let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) else { return result }
+            return regex.stringByReplacingMatches(
+                in: result, range: NSRange(result.startIndex..., in: result),
+                withTemplate: NSRegularExpression.escapedTemplate(for: rule.to))
         }
     }
 }

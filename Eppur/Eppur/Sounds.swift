@@ -36,6 +36,7 @@ enum Sounds {
         guard let sound else { return }
         cache[key] = sound
         sound.stop()
+        sound.playbackDeviceIdentifier = AudioDevices.feedbackOutputUID
         sound.play()
     }
 

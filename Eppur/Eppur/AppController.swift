@@ -92,6 +92,7 @@ final class AppController {
             sessionDir = dir
             audioURL = audio
         } catch {
+            Diagnostics.log("Mikrofon-Start fehlgeschlagen: \(error) Eingang=\(AudioDevices.defaultInput.map(String.init(describing:)) ?? "-")")
             show(.failed("Mikrofon: \(error.localizedDescription)"))
             return
         }
